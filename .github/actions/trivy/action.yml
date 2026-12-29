@@ -1,0 +1,30 @@
+name: install trivy
+description: Install a pinned, checksum-verified Trivy (Linux amd64 or arm64) to /usr/local/bin
+inputs:
+  version:
+    description: Trivy version
+    required: true
+  sha256-amd64:
+    description: sha256 of trivy_<version>_Linux-64bit.tar.gz
+    required: true
+  sha256-arm64:
+    description: sha256 of trivy_<version>_Linux-ARM64.tar.gz
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256_AMD64: ${{ inputs.sha256-amd64 }}
+        SHA256_ARM64: ${{ inputs.sha256-arm64 }}
+      run: |
+        case "$(uname -m)" in
+          x86_64) file="trivy_${VERSION}_Linux-64bit.tar.gz"; sha="${SHA256_AMD64}" ;;
+          aarch64) file="trivy_${VERSION}_Linux-ARM64.tar.gz"; sha="${SHA256_ARM64}" ;;
+          *) echo "::error::unsupported runner architecture $(uname -m)"; exit 1 ;;
+        esac
+        curl -sSfL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/${file}"
+        echo "${sha}  /tmp/trivy.tgz" | sha256sum -c -
+        sudo tar xzf /tmp/trivy.tgz -C /usr/local/bin trivy
+        trivy --version

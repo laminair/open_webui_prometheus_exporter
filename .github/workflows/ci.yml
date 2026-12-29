@@ -1,0 +1,202 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:       # the release workflow runs the whole suite first
+  schedule:
+    - cron: "23 5 * * 1"   # weekly: catches new Open WebUI / dependency releases
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  PROMETHEUS_VERSION: "3.17.0"
+  PROMETHEUS_SHA256: 9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427   # linux-amd64
+  HADOLINT_VERSION: "2.16.1"
+  HADOLINT_SHA256: a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244     # linux-x86_64
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8   # linux_amd64
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256_AMD64: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+  TRIVY_SHA256_ARM64: fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: ruff
+        run: uv run ruff check --output-format=github .
+      - name: ruff format
+        run: uv run ruff format --check .
+      - name: mypy
+        run: uv run mypy
+      - name: hadolint (Dockerfile)
+        run: |
+          curl -sSfL -o /tmp/hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          echo "${HADOLINT_SHA256}  /tmp/hadolint" | sha256sum -c -
+          chmod +x /tmp/hadolint
+          /tmp/hadolint Dockerfile
+      - name: actionlint (workflows)
+        run: |
+          curl -sSfL -o /tmp/actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tgz" | sha256sum -c -
+          tar xzf /tmp/actionlint.tgz -C /tmp actionlint
+          /tmp/actionlint -color
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - name: promtool (metrics linter)
+        run: |
+          f="prometheus-${PROMETHEUS_VERSION}.linux-amd64"
+          curl -sSfL -o /tmp/prom.tgz "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/${f}.tar.gz"
+          echo "${PROMETHEUS_SHA256}  /tmp/prom.tgz" | sha256sum -c -
+          tar xzf /tmp/prom.tgz -C /tmp "${f}/promtool"
+          echo "/tmp/${f}" >> "$GITHUB_PATH"
+      - name: unit and integration tests (coverage >= 95%, nothing skipped)
+        shell: bash   # -eo pipefail: a failing pytest fails the step despite tee
+        run: |
+          uv run pytest -m "not docker and not e2e" -rs --cov --cov-report=term-missing --cov-report=xml | tee /tmp/out.txt
+          if grep -E "^SKIPPED" /tmp/out.txt; then echo "::error::tests were skipped"; exit 1; fi
+      - if: matrix.python == '3.12'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage.xml
+
+  min-deps:
+    # Oldest supported versions: Python 3.10 and prometheus-client 0.21.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.10"
+      - run: |
+          uv venv
+          uv pip install --no-deps -e .
+          uv pip install "prometheus-client==0.21.0" pytest
+          .venv/bin/python -c "import importlib.metadata as m; print('prometheus-client', m.version('prometheus-client'))"
+          .venv/bin/pytest -m "not docker and not e2e" -q -p no:cacheprovider
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv build
+      - name: metadata (twine)
+        run: uvx twine check --strict dist/*
+      - name: wheel contents
+        run: |
+          unzip -l dist/*.whl | tee /tmp/wheel.txt
+          grep -q "open_webui_prometheus_exporter/healthcheck.py" /tmp/wheel.txt
+          ! grep -qE " tests/|dashboards/|fakeowui" /tmp/wheel.txt
+      - name: install the wheel into a clean environment
+        run: |
+          python3 -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          test "$(/tmp/clean/bin/open-webui-prometheus-exporter --version)" = "open-webui-prometheus-exporter ${version}"
+          /tmp/clean/bin/python -m open_webui_prometheus_exporter --help >/dev/null
+          /tmp/clean/bin/python -m open_webui_prometheus_exporter.healthcheck && exit 1 || echo "healthcheck fails without exporter: ok"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  docker:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]   # the release publishes amd64 and arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    name: docker (${{ matrix.runner }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: build
+        run: docker build -t owpe:ci .
+      - run: uv sync --locked
+      - name: container tests
+        env:
+          OWPE_IMAGE: owpe:ci
+        run: uv run pytest -m docker -v -rs
+      - uses: ./.github/actions/trivy
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          sha256-amd64: ${{ env.TRIVY_SHA256_AMD64 }}
+          sha256-arm64: ${{ env.TRIVY_SHA256_ARM64 }}
+      - name: vulnerability scan (critical/high with a fix available)
+        run: trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln owpe:ci
+
+  e2e:
+    # The exporter against a real Open WebUI: the version it is tested with and the latest
+    # release (catches API changes before users do).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "0.14.3"
+            image: ghcr.io/open-webui/open-webui:v0.14.3@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
+          - name: latest
+            image: ghcr.io/open-webui/open-webui:latest
+    name: e2e (Open WebUI ${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: pull Open WebUI
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker pull --quiet "${IMAGE}"
+      - name: end-to-end tests
+        env:
+          OWPE_OPENWEBUI_IMAGE: ${{ matrix.image }}
+        run: uv run pytest -m e2e -v -rs

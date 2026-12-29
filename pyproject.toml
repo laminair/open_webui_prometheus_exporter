@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-webui-prometheus-exporter"
+version = "0.1.0"
+description = "Prometheus exporter for Open WebUI usage: tokens, replies and active users per model and user, from the analytics API (no chat content)"
+readme = "README.md"
+authors = [{ name = "Herbert Woisetschläger", email = "herbert.woisetschlaeger@tum.de" }]
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["prometheus-client>=0.21"]
+keywords = ["open-webui", "openwebui", "prometheus", "exporter", "llm", "tokens", "monitoring", "grafana"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.13",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Homepage = "https://github.com/laminair/open_webui_prometheus_exporter"
+Issues = "https://github.com/laminair/open_webui_prometheus_exporter/issues"
+Changelog = "https://github.com/laminair/open_webui_prometheus_exporter/blob/master/CHANGELOG.md"
+
+[project.scripts]
+open-webui-prometheus-exporter = "open_webui_prometheus_exporter.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=6",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.setuptools]
+packages = ["open_webui_prometheus_exporter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = [
+    "integration: starts the exporter as a process and scrapes it over HTTP",
+    "docker: tests the Docker image given in OWPE_IMAGE (skipped without it)",
+    "e2e: against a real Open WebUI given in OWPE_E2E_URL (skipped without it)",
+]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["open_webui_prometheus_exporter"]
+branch = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["open_webui_prometheus_exporter"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true

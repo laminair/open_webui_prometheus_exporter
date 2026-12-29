@@ -561,7 +561,7 @@
     },
     {
       "type": "row",
-      "title": "Models",
+      "title": "Throughput",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -573,12 +573,518 @@
       "id": 8
     },
     {
+      "type": "stat",
+      "title": "Tokens per second",
+      "description": "Input + output tokens per second over the last 5 minutes, selected models. Open WebUI stores usage when a reply finishes; the exporter adds it at its next poll",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[5m]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 9
+    },
+    {
+      "type": "stat",
+      "title": "Input / output per second",
+      "description": "",
+      "gridPos": {
+        "x": 4,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"input\"}[5m]))",
+          "legendFormat": "input",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"output\"}[5m]))",
+          "legendFormat": "output",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 10
+    },
+    {
+      "type": "stat",
+      "title": "Replies per minute",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(openwebui_model_responses_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[5m])) * 60",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 11
+    },
+    {
+      "type": "stat",
+      "title": "Peak tokens per second (time range)",
+      "description": "Highest 5-minute average in the selected time range",
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max_over_time(sum(rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[5m]))[$__range:1m])",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 12
+    },
+    {
+      "type": "stat",
+      "title": "Tokens per reply (time range)",
+      "description": "Average input + output tokens per assistant reply",
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[$__range])) / sum(increase(openwebui_model_responses_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[$__range]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 13
+    },
+    {
+      "type": "stat",
+      "title": "Output share (time range)",
+      "description": "",
+      "gridPos": {
+        "x": 20,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"output\"}[$__range])) / sum(increase(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[$__range]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "–",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens per second: input / output",
+      "description": "5-minute average, selected models",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[5m]))",
+          "legendFormat": "{{type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "",
+      "id": 15
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens per second per model",
+      "description": "Input + output, 5-minute average",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model) (rate(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[5m]))",
+          "legendFormat": "{{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "",
+      "id": 16
+    },
+    {
+      "type": "row",
+      "title": "Models",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 17
+    },
+    {
       "type": "timeseries",
       "title": "Tokens per model",
       "description": "Input + output tokens per interval",
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 19,
         "w": 12,
         "h": 8
       },
@@ -630,7 +1136,7 @@
         }
       },
       "interval": "5m",
-      "id": 9
+      "id": 18
     },
     {
       "type": "timeseries",
@@ -638,7 +1144,7 @@
       "description": "Assistant replies per interval",
       "gridPos": {
         "x": 12,
-        "y": 6,
+        "y": 19,
         "w": 12,
         "h": 8
       },
@@ -690,7 +1196,7 @@
         }
       },
       "interval": "5m",
-      "id": 10
+      "id": 19
     },
     {
       "type": "bargauge",
@@ -698,7 +1204,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -752,7 +1258,7 @@
           "values": false
         }
       },
-      "id": 11
+      "id": 20
     },
     {
       "type": "bargauge",
@@ -760,7 +1266,7 @@
       "description": "",
       "gridPos": {
         "x": 8,
-        "y": 14,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -814,7 +1320,7 @@
           "values": false
         }
       },
-      "id": 12
+      "id": 21
     },
     {
       "type": "bargauge",
@@ -822,7 +1328,7 @@
       "description": "Users with stored replies of the model (drops when chats are deleted)",
       "gridPos": {
         "x": 16,
-        "y": 14,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -876,7 +1382,461 @@
           "values": false
         }
       },
-      "id": 13
+      "id": 22
+    },
+    {
+      "type": "row",
+      "title": "Latency and cache (exporter option --message-stats)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 23
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency p50 / p90",
+      "description": "Reply duration over the last 30 minutes. Ollama/llama.cpp: measured by the server; other providers: start to last save in Open WebUI (whole seconds)",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, model) (rate(openwebui_response_duration_seconds_bucket{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[30m])))",
+          "legendFormat": "p50 {{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.9, sum by (le, model) (rate(openwebui_response_duration_seconds_bucket{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[30m])))",
+          "legendFormat": "p90 {{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "",
+      "id": 24
+    },
+    {
+      "type": "timeseries",
+      "title": "Time to first token p50",
+      "description": "Including model load. Only providers that measure it (Ollama, llama.cpp)",
+      "gridPos": {
+        "x": 8,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, model) (rate(openwebui_response_first_token_seconds_bucket{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[30m])))",
+          "legendFormat": "{{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "",
+      "id": 25
+    },
+    {
+      "type": "timeseries",
+      "title": "Generation speed (median)",
+      "description": "Output tokens per second while generating. Only providers that measure it (Ollama, llama.cpp)",
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, model) (rate(openwebui_response_output_tokens_per_second_bucket{job=\"$job\", instance=\"$instance\", model=~\"$model\"}[30m])))",
+          "legendFormat": "{{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "",
+      "id": 26
+    },
+    {
+      "type": "stat",
+      "title": "Cached input share (time range)",
+      "description": "Input tokens served from the providers' prompt caches, of all input tokens",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(openwebui_model_detail_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"cached\"}[$__range])) / sum(increase(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"input\"}[$__range]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 27
+    },
+    {
+      "type": "stat",
+      "title": "Reasoning share of output (time range)",
+      "description": "Output tokens spent on reasoning, as reported by the providers",
+      "gridPos": {
+        "x": 4,
+        "y": 44,
+        "w": 4,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(openwebui_model_detail_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"reasoning\"}[$__range])) / sum(increase(openwebui_model_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"output\"}[$__range]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 28
+    },
+    {
+      "type": "bargauge",
+      "title": "Cached input tokens by model (time range)",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 44,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model) (increase(openwebui_model_detail_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"cached\"}[$__range]))",
+          "legendFormat": "{{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 29
+    },
+    {
+      "type": "bargauge",
+      "title": "Reasoning tokens by model (time range)",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 44,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model) (increase(openwebui_model_detail_tokens_total{job=\"$job\", instance=\"$instance\", model=~\"$model\", type=\"reasoning\"}[$__range]))",
+          "legendFormat": "{{model}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "Needs the exporter option --message-stats (or no measured replies yet)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 30
     },
     {
       "type": "row",
@@ -884,12 +1844,12 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 52,
         "w": 24,
         "h": 1
       },
       "panels": [],
-      "id": 14
+      "id": 31
     },
     {
       "type": "timeseries",
@@ -897,7 +1857,7 @@
       "description": "Input + output tokens per interval. The user label is the display name or the user id, depending on the exporter's --user-label",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 53,
         "w": 12,
         "h": 8
       },
@@ -950,7 +1910,7 @@
         }
       },
       "interval": "5m",
-      "id": 15
+      "id": 32
     },
     {
       "type": "timeseries",
@@ -958,7 +1918,7 @@
       "description": "Users with at least one stored reply started in the window",
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 53,
         "w": 12,
         "h": 8
       },
@@ -1011,7 +1971,7 @@
         }
       },
       "interval": "",
-      "id": 16
+      "id": 33
     },
     {
       "type": "bargauge",
@@ -1019,7 +1979,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 61,
         "w": 12,
         "h": 8
       },
@@ -1074,7 +2034,7 @@
           "values": false
         }
       },
-      "id": 17
+      "id": 34
     },
     {
       "type": "bargauge",
@@ -1082,7 +2042,7 @@
       "description": "",
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 61,
         "w": 12,
         "h": 8
       },
@@ -1137,7 +2097,7 @@
           "values": false
         }
       },
-      "id": 18
+      "id": 35
     },
     {
       "type": "row",
@@ -1145,12 +2105,12 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 69,
         "w": 24,
         "h": 1
       },
       "panels": [],
-      "id": 19
+      "id": 36
     },
     {
       "type": "timeseries",
@@ -1158,7 +2118,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 70,
         "w": 8,
         "h": 6
       },
@@ -1211,7 +2171,7 @@
         }
       },
       "interval": "",
-      "id": 20
+      "id": 37
     },
     {
       "type": "timeseries",
@@ -1219,7 +2179,7 @@
       "description": "",
       "gridPos": {
         "x": 8,
-        "y": 40,
+        "y": 70,
         "w": 8,
         "h": 6
       },
@@ -1272,7 +2232,7 @@
         }
       },
       "interval": "",
-      "id": 21
+      "id": 38
     },
     {
       "type": "stat",
@@ -1280,7 +2240,7 @@
       "description": "Seconds since the last successful poll of the analytics API",
       "gridPos": {
         "x": 16,
-        "y": 40,
+        "y": 70,
         "w": 8,
         "h": 6
       },
@@ -1338,7 +2298,7 @@
           "values": false
         }
       },
-      "id": 22
+      "id": 39
     }
   ]
 }

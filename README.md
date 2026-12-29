@@ -3,8 +3,11 @@
 Prometheus metrics for [Open WebUI](https://github.com/open-webui/open-webui) usage: tokens
 and replies per model and per user, active users, chats. With a Grafana dashboard.
 
-- **No chat content.** The exporter only calls Open WebUI's admin *analytics* endpoints,
-  which return numbers aggregated in Open WebUI's database. It never reads a chat.
+- **No chat content.** By default the exporter only calls Open WebUI's admin *analytics*
+  endpoints, which return numbers aggregated in Open WebUI's database. It never reads a
+  chat. The opt-in [message statistics](#message-statistics-opt-in) (cached and reasoning
+  tokens, latency, generation speed) need an endpoint that also returns the reply text;
+  the exporter reads only the numbers from it.
 - **No email addresses.** Users are labelled by display name, by user id, or not at all
   (`--user-label name|id|none`). The analytics API returns emails too; the exporter drops
   them on arrival.
@@ -91,6 +94,7 @@ WantedBy=multi-user.target
 open-webui-prometheus-exporter [--url URL] [--api-key-file FILE] [--listen-address 0.0.0.0]
                                [--port 10069] [--interval 60] [--max-age 3x interval]
                                [--timeout 30] [--user-label name|id|none]
+                               [--message-stats] [--message-lookback 3600]
                                [--ca-file FILE] [--insecure-skip-tls-verify] [--log-level INFO]
 ```
 
@@ -102,6 +106,8 @@ open-webui-prometheus-exporter [--url URL] [--api-key-file FILE] [--listen-addre
 | `--interval` | `60` | Seconds between polls (at least 5). Each poll runs a few aggregate queries in Open WebUI's database |
 | `--max-age` | 3 × interval | Older readings are not exported and `openwebui_up` becomes 0 |
 | `--user-label` | `$OPENWEBUI_USER_LABEL` or `name` | Per-user metrics labelled by display name, by user id, or `none` (no per-user metrics) |
+| `--message-stats` | `$OPENWEBUI_MESSAGE_STATS` or off | Also read recent replies for [message statistics](#message-statistics-opt-in) |
+| `--message-lookback` | `3600` | Message statistics: replies started this many seconds ago are still checked (the longest reply that is still counted) |
 | `--ca-file` | system CAs | CA certificate(s) for an `https://` Open WebUI with a private CA |
 | `--insecure-skip-tls-verify` | off | Do not verify the TLS certificate |
 
@@ -121,6 +127,16 @@ sum by (model) (increase(openwebui_model_tokens_total[1d]))     # tokens per mod
 sum by (user) (increase(openwebui_user_tokens_total[7d]))       # tokens per user per week
 sum by (model) (rate(openwebui_model_responses_total[1h])) * 3600   # replies per hour
 openwebui_users_active{window="24h"}                            # daily active users
+sum by (type) (rate(openwebui_model_tokens_total[5m]))          # tokens per second, input / output
+```
+
+With `--message-stats`:
+
+```promql
+sum(rate(openwebui_model_detail_tokens_total{type="cached"}[1h]))
+  / sum(rate(openwebui_model_tokens_total{type="input"}[1h]))   # share of input tokens from the cache
+histogram_quantile(0.9, sum by (le, model) (rate(openwebui_response_duration_seconds_bucket[1h])))  # p90 latency
+histogram_quantile(0.5, sum by (le, model) (rate(openwebui_response_output_tokens_per_second_bucket[1h])))  # median generation speed
 ```
 
 Alerts:
@@ -160,6 +176,17 @@ or `output`, `user` follows `--user-label`.
 | `openwebui_stored_responses` | | Assistant replies stored now |
 | `openwebui_models_used` | | Models with at least one stored reply |
 
+With `--message-stats` (see below):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `openwebui_message_stats_up` | | 1 if the last reading of the message API succeeded |
+| `openwebui_model_detail_tokens_total` | model, type | `cached` (input tokens read from the provider's prompt cache), `cache_write` (written to it), `reasoning` (part of the output) |
+| `openwebui_model_measured_responses_total` | model | Replies read by the message statistics |
+| `openwebui_response_duration_seconds` | model | Histogram: time from the start of a reply to its end |
+| `openwebui_response_first_token_seconds` | model | Histogram: time until the first output token, including model load (Ollama, llama.cpp) |
+| `openwebui_response_output_tokens_per_second` | model | Histogram: generation speed (Ollama, llama.cpp) |
+
 Tokens are those Open WebUI recorded from the providers' answers (Admin Panel → Analytics
 shows the same numbers); replies without usage information count as replies, not tokens.
 
@@ -177,6 +204,27 @@ decrease adds nothing. So `increase()` and `rate()` work as expected.
 - If a chat is deleted in the same poll interval as new usage arrives for the same model or
   user, that new usage is partly missed. A shorter `--interval` makes this rarer.
 - Per-user counters follow the user id, so renaming a user keeps the numbers.
+
+### Message statistics (opt-in)
+
+Open WebUI stores each reply's usage as the provider reported it: cached and reasoning
+tokens (OpenAI, OpenRouter, Anthropic, llama.cpp formats) and, for Ollama and llama.cpp,
+measured durations. The analytics aggregates don't include these. `--message-stats` reads
+them from `/api/v1/analytics/messages`:
+
+- **What it reads.** That endpoint returns whole messages, the reply text included. The
+  exporter takes only the usage numbers and timestamps of each reply; text is never stored,
+  logged or exported. Turn it on only if that is acceptable for your instance. It needs
+  admin chat access (`ENABLE_ADMIN_CHAT_ACCESS`, on by default in Open WebUI).
+- **How.** Each poll asks, per model, for the replies started within `--message-lookback`
+  (up to 100 per request). A reply is counted once, when Open WebUI has stored its usage.
+  Replies finished before the exporter started are not counted.
+- **Latency.** Ollama and llama.cpp report measured durations (total, time to first token,
+  generation speed). Other providers report none: there the duration is the time from the
+  reply's start to its last save in Open WebUI (whole seconds, includes the network), and
+  there is no time to first token or generation speed.
+- If the endpoint fails (for example admin chat access is disabled), the other metrics keep
+  working and `openwebui_message_stats_up` is 0.
 
 ## Grafana dashboard
 

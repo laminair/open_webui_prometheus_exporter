@@ -18,6 +18,7 @@ from prometheus_client import REGISTRY, start_http_server
 from . import __version__
 from .client import OpenWebUIClient
 from .collector import USER_LABELS, OpenWebUICollector
+from .messages import MessageStats
 from .source import OpenWebUISource
 
 log = logging.getLogger("open_webui_prometheus_exporter")
@@ -55,6 +56,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="per-user metrics labelled by display name, by user id, or none at all "
         "(default: $OPENWEBUI_USER_LABEL or name). Email addresses are never exported.",
     )
+    parser.add_argument(
+        "--message-stats",
+        action="store_true",
+        default=os.environ.get("OPENWEBUI_MESSAGE_STATS", "").strip().lower() in ("1", "true", "yes", "on"),
+        help="also read recent replies through Open WebUI's message API for cached/reasoning tokens, latency and "
+        "generation speed. That API returns the reply text too: the exporter reads only the numbers and never "
+        "stores, logs or exports text (default: $OPENWEBUI_MESSAGE_STATS or off)",
+    )
+    parser.add_argument(
+        "--message-lookback",
+        type=float,
+        default=3600.0,
+        help="--message-stats: replies started this many seconds ago are still checked for usage, i.e. the longest "
+        "reply that is still counted (default: 3600)",
+    )
     parser.add_argument("--ca-file", help="CA certificate(s) to verify an https:// Open WebUI with")
     parser.add_argument(
         "--insecure-skip-tls-verify", action="store_true", help="do not verify the TLS certificate (not recommended)"
@@ -67,6 +83,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         args.max_age = 3 * args.interval
     if args.max_age <= 0 or args.timeout <= 0:
         parser.error("--max-age and --timeout must be positive")
+    if args.message_lookback < 2 * args.interval:
+        parser.error("--message-lookback must be at least twice --interval")
     if not 0 < args.port < 65536:
         parser.error("--port must be between 1 and 65535")
     if not args.url.startswith(("http://", "https://")):
@@ -98,7 +116,8 @@ def main(argv: list[str] | None = None) -> None:
         verify_tls=not args.insecure_skip_tls_verify,
         ca_file=args.ca_file,
     )
-    source = OpenWebUISource(client, interval=args.interval, per_user=args.user_label != "none")
+    messages = MessageStats(client, lookback=args.message_lookback) if args.message_stats else None
+    source = OpenWebUISource(client, interval=args.interval, per_user=args.user_label != "none", messages=messages)
     REGISTRY.register(OpenWebUICollector(source, max_age=args.max_age, user_label=args.user_label))
     try:
         start_http_server(args.port, addr=args.listen_address)
@@ -106,13 +125,15 @@ def main(argv: list[str] | None = None) -> None:
         log.error("cannot listen on %s:%d: %s", args.listen_address, args.port, exc)
         sys.exit(1)
     log.info(
-        "open-webui-prometheus-exporter %s listening on %s:%d, polling %s every %.0fs (user labels: %s)",
+        "open-webui-prometheus-exporter %s listening on %s:%d, polling %s every %.0fs (user labels: %s, "
+        "message stats: %s)",
         __version__,
         args.listen_address,
         args.port,
         args.url,
         args.interval,
         args.user_label,
+        "on" if args.message_stats else "off",
     )
     source.start()
 

@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -34,6 +34,9 @@ class Reply:
     input_tokens: int | None  # None: the reply has no usage (yet)
     output_tokens: int | None
     created_at: int
+    updated_at: int = 0
+    extra: dict = field(default_factory=dict)  # further usage fields as the provider reported them
+    content: str = "secret reply text"
 
 
 class FakeOpenWebUI:
@@ -63,6 +66,8 @@ class FakeOpenWebUI:
         output_tokens: int | None = 0,
         created_at: float | None = None,
         model_name: str | None = None,
+        usage: dict | None = None,
+        updated_at: float | None = None,
     ) -> Reply:
         if user_id and user_id not in self.users:
             self.add_user(user_id, user_id.capitalize())
@@ -77,14 +82,18 @@ class FakeOpenWebUI:
             output_tokens,
             int(time.time() if created_at is None else created_at),
         )
+        reply.updated_at = int(time.time() if updated_at is None else updated_at)  # saved now
+        reply.extra = dict(usage or {})
         with self.lock:
             self.replies.append(reply)
         return reply
 
-    def finish(self, reply: Reply, input_tokens: int, output_tokens: int) -> None:
+    def finish(self, reply: Reply, input_tokens: int, output_tokens: int, usage: dict | None = None) -> None:
         """Usage arrives when the reply finishes; created_at stays the start time."""
         with self.lock:
             reply.input_tokens, reply.output_tokens = input_tokens, output_tokens
+            reply.extra = dict(usage or {})
+            reply.updated_at = int(time.time())
 
     def delete_chat(self, chat_id: str) -> None:
         with self.lock:
@@ -186,6 +195,39 @@ class FakeOpenWebUI:
             )
         return {"users": users, "total": len(usage)}
 
+    def messages(self, q: dict) -> list[dict]:
+        """/api/v1/analytics/messages?model_id=...: whole messages, newest first, at most 100."""
+        if "model_id" not in q:
+            return []
+        limit = int(q.get("limit", 50))
+        if limit > 100:
+            raise ValueError("limit > 100")
+        rs = [r for r in self._window(q) if r.model_id == q["model_id"]]
+        rs.sort(key=lambda r: (-r.created_at, r.id))
+        skip = int(q.get("skip", 0))
+        out = []
+        for r in rs[skip : skip + limit]:
+            usage = None
+            if r.input_tokens is not None:
+                usage = {"input_tokens": r.input_tokens, "output_tokens": r.output_tokens or 0, **r.extra}
+            out.append(
+                {
+                    "id": f"m{r.id}",
+                    "chat_id": r.chat_id,
+                    "user_id": r.user_id,
+                    "role": "assistant",
+                    "parent_id": None,
+                    "content": r.content,
+                    "output": [{"type": "message", "content": r.content}],
+                    "model_id": r.model_id,
+                    "done": r.input_tokens is not None,
+                    "usage": usage,
+                    "created_at": r.created_at,
+                    "updated_at": r.updated_at,
+                }
+            )
+        return out
+
     # --- HTTP --------------------------------------------------------------------------
     def handle(self, path: str, query: dict, auth: str | None) -> tuple[int, Any]:
         self.requests.append((path, query))
@@ -202,10 +244,14 @@ class FakeOpenWebUI:
             "/api/v1/analytics/models": self.models,
             "/api/v1/analytics/tokens": self.tokens,
             "/api/v1/analytics/users": self.user_analytics,
+            "/api/v1/analytics/messages": self.messages,
         }
         if path not in routes:
             return 404, {"detail": "Not Found"}
-        return 200, routes[path](query)
+        try:
+            return 200, routes[path](query)
+        except ValueError as exc:  # Open WebUI answers invalid parameters with 422
+            return 422, {"detail": str(exc)}
 
     def start(self, port: int = 0, host: str = "127.0.0.1") -> FakeOpenWebUI:
         fake = self

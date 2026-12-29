@@ -6,7 +6,13 @@ import time
 from collections import Counter
 from collections.abc import Iterator
 
-from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily, InfoMetricFamily, Metric
+from prometheus_client.core import (
+    CounterMetricFamily,
+    GaugeMetricFamily,
+    HistogramMetricFamily,
+    InfoMetricFamily,
+    Metric,
+)
 from prometheus_client.registry import Collector
 
 from . import __version__
@@ -76,6 +82,8 @@ class OpenWebUICollector(Collector):
         yield active
 
         yield from self._models(snap)
+        if snap.message_stats is not None:
+            yield from self._message_stats(snap)
         if snap.users is not None and self.user_label != "none":
             yield from self._users(snap)
 
@@ -116,6 +124,50 @@ class OpenWebUICollector(Collector):
             users.add_metric([model_id], m.users)
             chats.add_metric([model_id], m.chats)
         yield from (info, tokens, replies, stored_tokens, stored_replies, users, chats)
+
+    def _message_stats(self, snap: Snapshot) -> Iterator[Metric]:
+        yield _gauge(
+            "openwebui_message_stats_up", "1 if the last reading of the message API succeeded", snap.message_stats_ok
+        )
+        stats = snap.message_stats or {}
+        tokens = CounterMetricFamily(
+            "openwebui_model_detail_tokens",
+            "Cached input, cache write and reasoning tokens per model, as reported by the provider",
+            labels=["model", "type"],
+        )
+        measured = CounterMetricFamily(
+            "openwebui_model_measured_responses",
+            "Replies read by the message statistics (the denominator for the detail metrics)",
+            labels=["model"],
+        )
+        duration = HistogramMetricFamily(
+            "openwebui_response_duration_seconds",
+            "Time from the start of a reply to its end (Ollama/llama.cpp: measured by the server; "
+            "others: start to last save in Open WebUI, whole seconds)",
+            labels=["model"],
+        )
+        first_token = HistogramMetricFamily(
+            "openwebui_response_first_token_seconds",
+            "Time until the first output token, incl. model load (Ollama/llama.cpp only)",
+            labels=["model"],
+        )
+        rate = HistogramMetricFamily(
+            "openwebui_response_output_tokens_per_second",
+            "Output tokens per second while generating (Ollama/llama.cpp only)",
+            labels=["model"],
+        )
+        for model_id, m in sorted(stats.items()):
+            for kind, value in (
+                ("cached", m.cached_tokens),
+                ("cache_write", m.cache_write_tokens),
+                ("reasoning", m.reasoning_tokens),
+            ):
+                tokens.add_metric([model_id, kind], value)
+            measured.add_metric([model_id], m.responses)
+            for family, hist in ((duration, m.duration), (first_token, m.first_token), (rate, m.output_rate)):
+                if hist.count:
+                    family.add_metric([model_id], hist.cumulative(), hist.total)
+        yield from (tokens, measured, duration, first_token, rate)
 
     def _users(self, snap: Snapshot) -> Iterator[Metric]:
         c = snap.counters

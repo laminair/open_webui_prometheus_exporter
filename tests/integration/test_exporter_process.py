@@ -29,6 +29,26 @@ def test_counters_grow_and_survive_deletion(seeded, exporter):
     assert value(text, "openwebui_model_tokens_total", model="gpt-4o-mini", type="output") == 90
 
 
+def test_message_stats(seeded, exporter, monkeypatch):
+    monkeypatch.setenv("OPENWEBUI_MESSAGE_STATS", "true")
+    exp = exporter(seeded)
+    assert value(exp.wait_for(up), "openwebui_message_stats_up") == 1
+    exp.wait_for_log("message stats: on")
+    usage = {
+        "prompt_tokens_details": {"cached_tokens": 64},
+        "total_duration": 2_000_000_000,
+        "eval_count": 90,
+        "eval_duration": 1_500_000_000,
+        "load_duration": 0,
+        "prompt_eval_duration": 500_000_000,
+    }
+    seeded.add_reply("c9", "u-bob", "llama3.2:3b", 100, 90, usage=usage)
+    text = exp.wait_for(lambda t: value(t, "openwebui_model_measured_responses_total", model="llama3.2:3b") == 1)
+    assert value(text, "openwebui_model_detail_tokens_total", model="llama3.2:3b", type="cached") == 64
+    assert value(text, "openwebui_response_output_tokens_per_second_sum", model="llama3.2:3b") == 60
+    assert "secret reply text" not in text + exp.output()
+
+
 def test_user_label_none(seeded, exporter):
     text = exporter(seeded, "--user-label", "none").wait_for(up)
     assert "openwebui_user_" not in text

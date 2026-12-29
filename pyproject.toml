@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-webui-prometheus-exporter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Prometheus exporter for Open WebUI usage: tokens, replies and active users per model and user, from the analytics API (no chat content)"
 readme = "README.md"
 authors = [{ name = "Herbert Woisetschläger", email = "herbert.woisetschlaeger@tum.de" }]

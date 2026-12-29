@@ -1,0 +1,178 @@
+# HELP openwebui_up 1 if the last Open WebUI poll is recent and succeeded
+# TYPE openwebui_up gauge
+openwebui_up 1.0
+# HELP openwebui_exporter_info Version of this exporter
+# TYPE openwebui_exporter_info gauge
+openwebui_exporter_info{version="X"} 1.0
+# HELP openwebui_poll_errors_total Failed polls of the Open WebUI API
+# TYPE openwebui_poll_errors_total counter
+openwebui_poll_errors_total 0.0
+# HELP openwebui_poll_duration_seconds Duration of the last poll
+# TYPE openwebui_poll_duration_seconds gauge
+openwebui_poll_duration_seconds X
+# HELP openwebui_last_poll_success_timestamp_seconds Unix time of the last successful poll
+# TYPE openwebui_last_poll_success_timestamp_seconds gauge
+openwebui_last_poll_success_timestamp_seconds X
+# HELP openwebui_info Open WebUI version
+# TYPE openwebui_info gauge
+openwebui_info{version="0.14.3"} 1.0
+# HELP openwebui_chats Chats with at least one stored reply
+# TYPE openwebui_chats gauge
+openwebui_chats 5.0
+# HELP openwebui_stored_responses Assistant replies stored now (drops when chats are deleted)
+# TYPE openwebui_stored_responses gauge
+openwebui_stored_responses 8.0
+# HELP openwebui_models_used Models with at least one stored reply
+# TYPE openwebui_models_used gauge
+openwebui_models_used 3.0
+# HELP openwebui_users_with_replies Users with at least one stored reply
+# TYPE openwebui_users_with_replies gauge
+openwebui_users_with_replies 3.0
+# HELP openwebui_users_active Users who got a reply within the window
+# TYPE openwebui_users_active gauge
+openwebui_users_active{window="1h"} 2.0
+openwebui_users_active{window="24h"} 2.0
+openwebui_users_active{window="7d"} 2.0
+openwebui_users_active{window="30d"} 3.0
+# HELP openwebui_model_info Display name of a model (value 1)
+# TYPE openwebui_model_info gauge
+openwebui_model_info{model="gpt-4o-mini",name="GPT-4o mini"} 1.0
+openwebui_model_info{model="llama3.2:3b",name="Llama 3.2 3B"} 1.0
+# HELP openwebui_model_tokens_total Tokens used per model since the exporter started (never decreases)
+# TYPE openwebui_model_tokens_total counter
+openwebui_model_tokens_total{model="claude-sonnet",type="input"} 0.0
+openwebui_model_tokens_total{model="claude-sonnet",type="output"} 0.0
+openwebui_model_tokens_total{model="gpt-4o-mini",type="input"} 10000.0
+openwebui_model_tokens_total{model="gpt-4o-mini",type="output"} 1600.0
+openwebui_model_tokens_total{model="llama3.2:3b",type="input"} 1200.0
+openwebui_model_tokens_total{model="llama3.2:3b",type="output"} 300.0
+# HELP openwebui_model_responses_total Assistant replies per model since the exporter started (never decreases)
+# TYPE openwebui_model_responses_total counter
+openwebui_model_responses_total{model="claude-sonnet"} 0.0
+openwebui_model_responses_total{model="gpt-4o-mini"} 2.0
+openwebui_model_responses_total{model="llama3.2:3b"} 1.0
+# HELP openwebui_model_stored_tokens Tokens of the replies stored now (drops when chats are deleted)
+# TYPE openwebui_model_stored_tokens gauge
+openwebui_model_stored_tokens{model="claude-sonnet",type="input"} 1000.0
+openwebui_model_stored_tokens{model="claude-sonnet",type="output"} 2000.0
+openwebui_model_stored_tokens{model="gpt-4o-mini",type="input"} 10050.0
+openwebui_model_stored_tokens{model="gpt-4o-mini",type="output"} 2000.0
+openwebui_model_stored_tokens{model="llama3.2:3b",type="input"} 1520.0
+openwebui_model_stored_tokens{model="llama3.2:3b",type="output"} 790.0
+# HELP openwebui_model_stored_responses Assistant replies stored now
+# TYPE openwebui_model_stored_responses gauge
+openwebui_model_stored_responses{model="claude-sonnet"} 2.0
+openwebui_model_stored_responses{model="gpt-4o-mini"} 3.0
+openwebui_model_stored_responses{model="llama3.2:3b"} 3.0
+# HELP openwebui_model_users Users with stored replies of the model
+# TYPE openwebui_model_users gauge
+openwebui_model_users{model="claude-sonnet"} 1.0
+openwebui_model_users{model="gpt-4o-mini"} 1.0
+openwebui_model_users{model="llama3.2:3b"} 1.0
+# HELP openwebui_model_chats Chats with stored replies of the model
+# TYPE openwebui_model_chats gauge
+openwebui_model_chats{model="claude-sonnet"} 1.0
+openwebui_model_chats{model="gpt-4o-mini"} 2.0
+openwebui_model_chats{model="llama3.2:3b"} 2.0
+# HELP openwebui_message_stats_up 1 if the last reading of the message API succeeded
+# TYPE openwebui_message_stats_up gauge
+openwebui_message_stats_up 1.0
+# HELP openwebui_model_detail_tokens_total Cached input, cache write and reasoning tokens per model, as reported by the provider
+# TYPE openwebui_model_detail_tokens_total counter
+openwebui_model_detail_tokens_total{model="gpt-4o-mini",type="cached"} 4096.0
+openwebui_model_detail_tokens_total{model="gpt-4o-mini",type="cache_write"} 0.0
+openwebui_model_detail_tokens_total{model="gpt-4o-mini",type="reasoning"} 512.0
+openwebui_model_detail_tokens_total{model="llama3.2:3b",type="cached"} 0.0
+openwebui_model_detail_tokens_total{model="llama3.2:3b",type="cache_write"} 0.0
+openwebui_model_detail_tokens_total{model="llama3.2:3b",type="reasoning"} 0.0
+# HELP openwebui_model_measured_responses_total Replies read by the message statistics (the denominator for the detail metrics)
+# TYPE openwebui_model_measured_responses_total counter
+openwebui_model_measured_responses_total{model="gpt-4o-mini"} 1.0
+openwebui_model_measured_responses_total{model="llama3.2:3b"} 1.0
+# HELP openwebui_response_duration_seconds Time from the start of a reply to its end (Ollama/llama.cpp: measured by the server; others: start to last save in Open WebUI, whole seconds)
+# TYPE openwebui_response_duration_seconds histogram
+openwebui_response_duration_seconds_bucket{le="0.5",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="1.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="2.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="5.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="10.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="20.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="30.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="60.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="120.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="300.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="600.0",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="+Inf",model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_count{model="gpt-4o-mini"} 1.0
+openwebui_response_duration_seconds_sum{model="gpt-4o-mini"} X
+openwebui_response_duration_seconds_bucket{le="0.5",model="llama3.2:3b"} 0.0
+openwebui_response_duration_seconds_bucket{le="1.0",model="llama3.2:3b"} 0.0
+openwebui_response_duration_seconds_bucket{le="2.0",model="llama3.2:3b"} 0.0
+openwebui_response_duration_seconds_bucket{le="5.0",model="llama3.2:3b"} 0.0
+openwebui_response_duration_seconds_bucket{le="10.0",model="llama3.2:3b"} 0.0
+openwebui_response_duration_seconds_bucket{le="20.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="30.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="60.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="120.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="300.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="600.0",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_bucket{le="+Inf",model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_count{model="llama3.2:3b"} 1.0
+openwebui_response_duration_seconds_sum{model="llama3.2:3b"} 13.0
+# HELP openwebui_response_first_token_seconds Time until the first output token, incl. model load (Ollama/llama.cpp only)
+# TYPE openwebui_response_first_token_seconds histogram
+openwebui_response_first_token_seconds_bucket{le="0.1",model="llama3.2:3b"} 0.0
+openwebui_response_first_token_seconds_bucket{le="0.25",model="llama3.2:3b"} 0.0
+openwebui_response_first_token_seconds_bucket{le="0.5",model="llama3.2:3b"} 0.0
+openwebui_response_first_token_seconds_bucket{le="1.0",model="llama3.2:3b"} 0.0
+openwebui_response_first_token_seconds_bucket{le="2.0",model="llama3.2:3b"} 0.0
+openwebui_response_first_token_seconds_bucket{le="5.0",model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_bucket{le="10.0",model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_bucket{le="20.0",model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_bucket{le="60.0",model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_bucket{le="+Inf",model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_count{model="llama3.2:3b"} 1.0
+openwebui_response_first_token_seconds_sum{model="llama3.2:3b"} 3.0
+# HELP openwebui_response_output_tokens_per_second Output tokens per second while generating (Ollama/llama.cpp only)
+# TYPE openwebui_response_output_tokens_per_second histogram
+openwebui_response_output_tokens_per_second_bucket{le="1.0",model="llama3.2:3b"} 0.0
+openwebui_response_output_tokens_per_second_bucket{le="2.0",model="llama3.2:3b"} 0.0
+openwebui_response_output_tokens_per_second_bucket{le="5.0",model="llama3.2:3b"} 0.0
+openwebui_response_output_tokens_per_second_bucket{le="10.0",model="llama3.2:3b"} 0.0
+openwebui_response_output_tokens_per_second_bucket{le="20.0",model="llama3.2:3b"} 0.0
+openwebui_response_output_tokens_per_second_bucket{le="30.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="50.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="75.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="100.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="150.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="250.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="500.0",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_bucket{le="+Inf",model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_count{model="llama3.2:3b"} 1.0
+openwebui_response_output_tokens_per_second_sum{model="llama3.2:3b"} 30.0
+# HELP openwebui_user_tokens_total Tokens used per user since the exporter started (never decreases)
+# TYPE openwebui_user_tokens_total counter
+openwebui_user_tokens_total{type="input",user="Alice"} 1200.0
+openwebui_user_tokens_total{type="output",user="Alice"} 300.0
+openwebui_user_tokens_total{type="input",user="Bob"} 10000.0
+openwebui_user_tokens_total{type="output",user="Bob"} 1600.0
+openwebui_user_tokens_total{type="input",user="Carol"} 0.0
+openwebui_user_tokens_total{type="output",user="Carol"} 0.0
+# HELP openwebui_user_responses_total Assistant replies per user since the exporter started (never decreases)
+# TYPE openwebui_user_responses_total counter
+openwebui_user_responses_total{user="Alice"} 1.0
+openwebui_user_responses_total{user="Bob"} 2.0
+openwebui_user_responses_total{user="Carol"} 0.0
+# HELP openwebui_user_stored_tokens Tokens of the user's replies stored now (drops when chats are deleted)
+# TYPE openwebui_user_stored_tokens gauge
+openwebui_user_stored_tokens{type="input",user="Alice"} 1520.0
+openwebui_user_stored_tokens{type="output",user="Alice"} 790.0
+openwebui_user_stored_tokens{type="input",user="Bob"} 10050.0
+openwebui_user_stored_tokens{type="output",user="Bob"} 2000.0
+openwebui_user_stored_tokens{type="input",user="Carol"} 1000.0
+openwebui_user_stored_tokens{type="output",user="Carol"} 2000.0
+# HELP openwebui_user_stored_responses Assistant replies of the user stored now
+# TYPE openwebui_user_stored_responses gauge
+openwebui_user_stored_responses{user="Alice"} 3.0
+openwebui_user_stored_responses{user="Bob"} 3.0
+openwebui_user_stored_responses{user="Carol"} 2.0

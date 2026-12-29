@@ -55,7 +55,7 @@ class OpenWebUI:
         except urllib.error.HTTPError as e:
             raise AssertionError(f"{method} {path}: HTTP {e.code} {e.read()[:500]!r}") from None
 
-    def chat(self, token: str, model: str, replies: list[tuple[int, int] | None]) -> str:
+    def chat(self, token: str, model: str, replies: list[tuple[int, int] | dict | None]) -> str:
         """A chat with one user message and assistant replies (input, output tokens; None: no usage)."""
         now, messages, parent = int(time.time()), {}, None
         for usage in replies:
@@ -74,12 +74,14 @@ class OpenWebUI:
                 "parentId": ask,
                 "childrenIds": [],
                 "role": "assistant",
-                "content": "hi",
+                "content": "e2e-secret-reply",
                 "model": model,
                 "timestamp": now,
                 "done": True,
             }
-            if usage:
+            if isinstance(usage, dict):  # the provider's usage as Open WebUI stores it
+                messages[answer]["usage"] = usage
+            elif usage:
                 messages[answer]["usage"] = {"input_tokens": usage[0], "output_tokens": usage[1]}
             parent = answer
         chat = {"title": "e2e", "models": [model], "history": {"messages": messages, "currentId": parent}}
@@ -182,6 +184,42 @@ def test_usage_counters_and_deletion(owui, setup, exporter):
     # the stored totals dropped, the counters did not
     assert value(text, "openwebui_model_tokens_total", model="e2e-model-a", type="output") == 400
     assert value(text, "openwebui_user_tokens_total", user="Ben", type="input") == 1000
+
+
+def test_message_stats(owui, setup, exporter):
+    admin = setup["admin"]["token"]
+    exp = exporter("--message-stats")
+    assert value(exp.wait_for(up, timeout=30), "openwebui_message_stats_up") == 1
+    openrouter = {
+        "prompt_tokens": 5000,
+        "completion_tokens": 800,
+        "prompt_tokens_details": {"cached_tokens": 4096},
+        "completion_tokens_details": {"reasoning_tokens": 512},
+    }
+    ollama = {
+        "prompt_eval_count": 1200,
+        "eval_count": 300,
+        "total_duration": 13_000_000_000,
+        "load_duration": 1_000_000_000,
+        "prompt_eval_duration": 2_000_000_000,
+        "eval_duration": 10_000_000_000,
+    }
+    owui.chat(admin, "e2e-model-c", [openrouter])
+    owui.chat(admin, "e2e-model-d", [ollama])
+
+    def measured(t):
+        return all(
+            value(t, "openwebui_model_measured_responses_total", model=m) == 1 for m in ("e2e-model-c", "e2e-model-d")
+        )
+
+    text = exp.wait_for(measured, timeout=30)
+    assert value(text, "openwebui_model_detail_tokens_total", model="e2e-model-c", type="cached") == 4096
+    assert value(text, "openwebui_model_detail_tokens_total", model="e2e-model-c", type="reasoning") == 512
+    assert value(text, "openwebui_model_tokens_total", model="e2e-model-c", type="input") == 5000
+    assert value(text, "openwebui_response_output_tokens_per_second_sum", model="e2e-model-d") == 30
+    assert value(text, "openwebui_response_first_token_seconds_sum", model="e2e-model-d") == 3
+    assert value(text, "openwebui_response_duration_seconds_sum", model="e2e-model-d") == 13
+    assert "e2e-secret-reply" not in exp.output() + text
 
 
 def test_user_label_id(owui, setup, exporter):

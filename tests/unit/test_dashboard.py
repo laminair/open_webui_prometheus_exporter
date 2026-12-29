@@ -1,6 +1,6 @@
 """dashboards/openwebui.json: a Grafana template that must keep working with the exporter.
 
-Every openwebui_* metric it queries must exist in the exporter's output (golden file),
+Every openwebui_* metric it queries must exist in the exporter's output (golden files),
 every query must be scoped to the selected job and instance (and model/user where those
 labels exist), and nothing may point at a particular Grafana, Prometheus or instance.
 """
@@ -25,9 +25,12 @@ def exprs():
 
 
 def exported() -> dict[str, set[str]]:
-    """metric name -> label names, from the golden output."""
+    """metric name -> label names, from the golden outputs (default and --message-stats)."""
     labels: dict[str, set[str]] = {}
-    for line in (TESTS / "golden" / "seeded.prom").read_text().splitlines():
+    lines = [
+        line for f in ("seeded.prom", "message_stats.prom") for line in (TESTS / "golden" / f).read_text().splitlines()
+    ]
+    for line in lines:
         if m := re.match(r"(openwebui_\w+)(?:\{(.*)\})? ", line):
             labels.setdefault(m[1], set()).update(re.findall(r'(\w+)="', m[2] or ""))
     return labels
@@ -67,6 +70,17 @@ def test_user_panels_explain_missing_user_labels():
     for panel in load()["panels"]:
         if any("openwebui_user_" in t["expr"] for t in panel.get("targets", [])):
             assert "--user-label none" in panel["fieldConfig"]["defaults"]["noValue"], panel["title"]
+
+
+MESSAGE_STATS = re.compile(r"openwebui_(model_detail_tokens|response_)")
+
+
+def test_message_stats_panels_explain_missing_data():
+    """Without --message-stats these panels say which option they need."""
+    panels = [p for p in load()["panels"] if any(MESSAGE_STATS.search(t["expr"]) for t in p.get("targets", []))]
+    assert len(panels) >= 5
+    for panel in panels:
+        assert "--message-stats" in panel["fieldConfig"]["defaults"]["noValue"], panel["title"]
 
 
 def test_no_fixed_datasource_or_environment():

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .client import ApiError, OpenWebUIClient
+from .messages import MessageStats, ModelMessageStats
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +66,10 @@ class Snapshot:
     # every user seen since the exporter started -> last known display name: counters of
     # users whose replies are all deleted keep being exported under the same label
     user_names: dict[str, str | None] = field(default_factory=dict)
+    # --message-stats: per-model reply statistics (None: turned off), and whether the
+    # last reading of the message API succeeded
+    message_stats: dict[str, ModelMessageStats] | None = None
+    message_stats_ok: bool = False
 
 
 class GrowthCounters:
@@ -181,10 +186,18 @@ def stored_totals(snap: Snapshot) -> dict[Key, float]:
 class OpenWebUISource:
     """Background poller; ``snapshot()`` returns the latest reading or None."""
 
-    def __init__(self, client: OpenWebUIClient, interval: float = 60.0, per_user: bool = True) -> None:
+    def __init__(
+        self,
+        client: OpenWebUIClient,
+        interval: float = 60.0,
+        per_user: bool = True,
+        messages: MessageStats | None = None,
+    ) -> None:
         self.client = client
         self.interval = interval
         self.per_user = per_user
+        self.messages = messages
+        self._messages_failing = False
         self.counters = GrowthCounters()
         self.user_names: dict[str, str | None] = {}
         self.errors = 0
@@ -222,11 +235,28 @@ class OpenWebUISource:
         for user_id, user in (snap.users or {}).items():
             self.user_names[user_id] = user.name
         snap.user_names = dict(self.user_names)
+        if self.messages is not None:
+            snap.message_stats_ok = self._poll_messages(self.messages, snap)
+            snap.message_stats = self.messages.snapshot()
+            self.last_duration = time.monotonic() - started
         if self._failing:
             log.info("Open WebUI poll works again")
         self._failing = False
         with self._lock:
             self._snapshot = snap
+
+    def _poll_messages(self, messages: MessageStats, snap: Snapshot) -> bool:
+        try:
+            messages.poll(sorted(snap.models), snap.taken_at)
+        except ApiError as exc:
+            if not self._messages_failing:
+                log.warning("Open WebUI message stats failed: %s (keeps retrying)", exc)
+            self._messages_failing = True
+            return False
+        if self._messages_failing:
+            log.info("Open WebUI message stats work again")
+        self._messages_failing = False
+        return True
 
     def _run(self) -> None:
         while not self._stop.is_set():

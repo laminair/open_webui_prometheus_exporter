@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- Opt-in message statistics (`--message-stats`, `OPENWEBUI_MESSAGE_STATS`): cached input,
+  cache write and reasoning tokens per model, reply latency, time to first token and
+  generation speed (histograms), read from Open WebUI's message API. That API also returns
+  the reply text; the exporter reads only the numbers and never stores, logs or exports
+  text. Off by default. `--message-lookback` sets how long a reply may take to still be
+  counted.
+- Dashboard: a "Throughput" row (tokens per second in total, input/output and per model,
+  replies per minute, peak, tokens per reply) and a "Latency and cache" row for the message
+  statistics.
+- The hint for HTTP 401 also names the most common cause: the key's account is not an
+  admin (Open WebUI answers 401 for both).
+
 ## 0.1.0
 
 First release.

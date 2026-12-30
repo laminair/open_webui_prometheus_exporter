@@ -31,6 +31,13 @@ def test_environment(monkeypatch):
         ["--port", "70000"],
         ["--max-age", "0"],
         ["--timeout", "-1"],
+        ["--interval", "nan"],  # NaN passes the >= 5 comparison; the poller would busy-loop
+        ["--interval", "inf", "--message-lookback", "inf"],
+        ["--max-age", "nan"],
+        ["--timeout", "nan"],
+        ["--timeout", "inf"],
+        ["--message-lookback", "nan"],
+        ["--message-lookback", "inf"],
         ["--url", "chat.example"],
         ["--user-label", "email"],
         ["--api-key", "sk-x"],  # keys never on the command line

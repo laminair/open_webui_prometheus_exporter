@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import os
 import signal
 import sys
@@ -77,6 +78,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"], type=str.upper)
     args = parser.parse_args(argv)
+    # NaN passes every comparison below (nan < 5 is False) and inf slips past the
+    # positivity checks; either would break the poller (a NaN interval makes
+    # Event.wait return at once, so it would poll in a busy loop).
+    for name in ("interval", "max_age", "timeout", "message_lookback"):
+        value = getattr(args, name)
+        if value is not None and not math.isfinite(value):
+            parser.error(f"--{name.replace('_', '-')} must be a finite number")
     if args.interval < 5:
         parser.error("--interval must be at least 5 seconds")
     if args.max_age is None:
